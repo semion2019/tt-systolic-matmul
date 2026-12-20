@@ -36,7 +36,7 @@ def set_ctrl(dut, in_valid=0, out_ready=0):
 
 async def reset(dut):
     dut._log.info("Start")
-    cocotb.start_soon(Clock(dut.clk, 20, unit="ns").start())  # 50 MHz
+    cocotb.start_soon(Clock(dut.clk, 25, unit="ns").start())  # 40 MHz
     dut.ena.value = 1
     dut.ui_in.value = 0
     set_ctrl(dut)

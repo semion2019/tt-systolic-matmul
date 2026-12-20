@@ -16,7 +16,7 @@ This repo was created from the Tiny Tapeout
 | `src/matmul_top.v` | Input buffers, skewed feed, control state machine, byte I/O |
 | `src/systolic_array.v` | N×N grid of PEs |
 | `src/pe.v` | One processing element: multiply, accumulate, pass A right and B down |
-| `src/config.json` | Tiny Tapeout layout settings (template default, 50 MHz) |
+| `src/config.json` | Tiny Tapeout layout settings (template defaults, clock set to 40 MHz) |
 | `info.yaml` | Tiny Tapeout project info: pins, tile count, source list |
 | `docs/info.md` | Datasheet text: how it works, how to test |
 | `test/test.py` | Pin-level test, run by Tiny Tapeout CI (RTL and gate level) |
