@@ -25,7 +25,7 @@ valid/ready stream.
 2. **Load:** while `IN_READY` (uio[2]) is high, put a byte on `ui_in` and set
    `IN_VALID` (uio[0]) high for one clock per byte. Send 8 bytes: A row-major,
    then B row-major, as two's-complement int8.
-3. **Wait:** `BUSY` (uio[4]) is high for 5 cycles while the array computes.
+3. **Wait:** `BUSY` (uio[4]) is high for 6 cycles while the array computes.
 4. **Read:** when `OUT_VALID` (uio[3]) and `DONE` (uio[5]) go high, read
    `uo_out`, then hold `OUT_READY` (uio[1]) high for one clock to move to the next byte.
    Read 16 bytes: C row-major, 4 bytes per element, least significant byte first.

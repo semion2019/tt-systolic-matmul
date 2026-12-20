@@ -100,7 +100,7 @@ async def test_project(dut):
     a = (np.arange(N * N) - N * N // 2).astype(np.int8).reshape(N, N)
     got, latency = await matmul(dut, a, np.eye(N, dtype=np.int8))
     check(a, np.eye(N, dtype=np.int8), got)
-    assert latency == STEPS + 1, f"latency {latency}, expected {STEPS + 1}"
+    assert latency == STEPS + 2, f"latency {latency}, expected {STEPS + 2}"  # clear + input register + 3N-2 steps
 
     dut._log.info("Extremes")
     lo = np.full((N, N), -128, dtype=np.int8)

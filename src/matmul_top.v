@@ -7,8 +7,9 @@
 //   1. LOAD:    send 2*N*N bytes with in_valid=1, one per cycle when in_ready=1:
 //               A row-major (A[0][0], A[0][1], ...), then B row-major.
 //               Values are signed int8 (two's complement).
-//   2. COMPUTE: starts automatically after the last byte; takes 3N-2 cycles
-//               plus one clear cycle. in_ready is low meanwhile.
+//   2. COMPUTE: starts automatically after the last byte; takes one clear
+//               cycle plus 3N-1 compute cycles (3N-2 array steps plus one for
+//               the input register stage). in_ready is low meanwhile.
 //   3. READ:    out_valid=1; out_data is the current byte. Pulse out_ready
 //               to advance. C is sent row-major, each element as AW/8 bytes,
 //               least significant byte first. After the last byte the block
@@ -40,7 +41,8 @@ module matmul_top #(
     localparam N_IN      = 2 * NN;          // bytes to load
     localparam BPE       = AW / 8;          // bytes per result element
     localparam N_OUT     = NN * BPE;        // bytes to read
-    localparam STEPS     = 3 * N - 2;       // compute cycles
+    localparam STEPS     = 3 * N - 2;       // array steps
+    localparam CYCLES    = STEPS + 1;       // compute cycles, incl. input register stage
     localparam IW        = (NN > 1) ? $clog2(NN) : 1;  // matrix memory index width
 
     localparam S_LOAD    = 2'd0;
@@ -58,9 +60,16 @@ module matmul_top #(
     // Skewed feed into the array.
     // At step t, row i gets A[i][t-i] and column j gets B[t-j][j];
     // out-of-range positions get zero, which adds nothing to the sums.
+    //
+    // The selected values pass through a register stage (a_left_q, b_top_q)
+    // before entering the array, so the selection logic and the PE
+    // multiply-accumulate sit in different clock cycles. Every row and
+    // column is delayed by the same one cycle, so the skew is unchanged.
     // ------------------------------------------------------------------
-    reg [N*DW-1:0] a_left;
+    reg [N*DW-1:0] a_left;                  // selected this cycle (combinational)
     reg [N*DW-1:0] b_top;
+    reg [N*DW-1:0] a_left_q;                // registered, feeds the array
+    reg [N*DW-1:0] b_top_q;
     wire [31:0] step = {24'd0, cnt};        // cnt widened for comparisons
     integer r, k;
 
@@ -87,8 +96,8 @@ module matmul_top #(
         .rst_n  (rst_n),
         .clear  (state == S_CLEAR),
         .en     (state == S_COMPUTE),
-        .a_left (a_left),
-        .b_top  (b_top),
+        .a_left (a_left_q),
+        .b_top  (b_top_q),
         .c_flat (c_flat)
     );
 
@@ -108,6 +117,18 @@ module matmul_top #(
     /* verilator lint_off UNUSEDSIGNAL */
     wire [31:0] b_idx = step - NN;
     /* verilator lint_on UNUSEDSIGNAL */
+
+    // Input register stage. Zeroed in CLEAR, so the array's first compute
+    // cycle sees zeros; a_left/b_top are zero outside COMPUTE anyway.
+    always @(posedge clk) begin
+        if (!rst_n || state == S_CLEAR) begin
+            a_left_q <= {N*DW{1'b0}};
+            b_top_q  <= {N*DW{1'b0}};
+        end else begin
+            a_left_q <= a_left;
+            b_top_q  <= b_top;
+        end
+    end
 
     always @(posedge clk) begin
         if (!rst_n) begin
@@ -129,7 +150,7 @@ module matmul_top #(
                 S_CLEAR: state <= S_COMPUTE;
 
                 S_COMPUTE: begin
-                    if (step == STEPS - 1) begin
+                    if (step == CYCLES - 1) begin
                         cnt   <= 8'd0;
                         state <= S_READ;
                     end else begin

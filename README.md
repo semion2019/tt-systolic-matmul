@@ -30,7 +30,9 @@ This repo was created from the Tiny Tapeout
 Each PE(i,j) owns one result element C[i][j]. Row i of A enters from the left
 and column j of B from the top. The top level delays row i and column j by
 i and j cycles (the "skew"), so A[i][k] and B[k][j] meet in PE(i,j) at step
-k+i+j. After 3N−2 = 4 steps every PE holds its finished sum. The array size N
+k+i+j. After 3N−2 = 4 steps every PE holds its finished sum. A register stage
+between the input selection and the array adds one cycle, which keeps the
+selection logic out of the multiply-accumulate timing path. The array size N
 is a parameter; the chip uses N = 2 to save tiles (the 4×4 version is drawn below).
 
 ```
@@ -62,7 +64,7 @@ A row3 → [PE30]→[PE31]→[PE32]→[PE33]
 Sequence:
 
 1. **Load** 2N² = 8 bytes: A row-major, then B row-major, as two's-complement int8.
-2. **Compute** starts automatically: 1 clear cycle + 3N−2 = 4 compute cycles.
+2. **Compute** starts automatically: 1 clear cycle + 3N−1 = 5 compute cycles (6 cycles in total).
 3. **Read** 4N² = 16 bytes: C row-major, 4 bytes per element, least significant byte first.
    After the last byte the block is ready to load again.
 
@@ -108,7 +110,7 @@ cd src && verilator --lint-only -Wall -Wno-DECLFILENAME --top-module tt_um_semio
   extreme values such as −128 × −128 for sign extension.
 - **Multiplier:** identity; all −128 and all 127 matrices; 200 random multiplications
   back to back; 100 with random input gaps and output back-pressure; reset in the
-  middle of loading; latency of 3N−1 cycles.
+  middle of loading; latency of 3N cycles.
 - **Tiny Tapeout pins:** pin directions, identity and latency, extremes, and 20 random
   multiplications with stalls, using only the chip pins.
 

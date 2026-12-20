@@ -81,8 +81,8 @@ async def test_identity(dut):
     await setup(dut)
     a = (np.arange(N * N) - N * N // 2).astype(np.int8).reshape(N, N)
     cycles = await run_matmul(dut, a, np.eye(N, dtype=np.int8))
-    # One clear cycle plus 3N-2 compute steps.
-    assert cycles == STEPS + 1, f"latency {cycles}, expected {STEPS + 1}"
+    # One clear cycle, one input-register cycle, then 3N-2 array steps.
+    assert cycles == STEPS + 2, f"latency {cycles}, expected {STEPS + 2}"
     dut._log.info("latency from last input byte to results: %d cycles", cycles)
 
 
